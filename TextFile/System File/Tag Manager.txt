@@ -1,0 +1,8 @@
+{"custom_dict": {"global_custom_line": true, "global_custom_selection": true, "Key word heighliter": true, "Grammer assistance": true, "short cut support": true, "global_trial_Autosave": true, "Open Last opened File": true, "sub line capitalisation": false, "dark mode": true, "editor mode": false, "Ignore (){}<> coloring": true, "Show Debug File": false, "AutoComplete": false, "WordSuggestion": true, "AutoBracketComplete": true, "PersonalShortcut": true, "Disable system copy": false}, "temp_dict": {"name": "Deafult_dark", "Keyword 1": ["Keyword 1", "red", "None"], "Keyword 2": ["Keyword 2", "red", "yellow"], "Keyword 3": ["Keyword 3", "red", "black"], "headline 1.an": ["headline 1.an", "#F0F0F0", "none"], "headline a.an": ["headline a.an", "orange", "none"], "@apple": ["@apple", "cyan", "None"], "#apple": ["#apple", "grey", "none"], "#quote": ["#quote", "pink", "None"], "date": ["date", "yellow", "None"], "key_word_1": [], "key_word_2": [], "name_list": []}, "inFileInfo": {"Encode": false, "LastCursorLoc": "4.44", "Version": "2.0", "LastOpenOn": "18-05-2027", "backUp": [false, false]}, "helpList": [], "shortcutDict": {"pkmn": "PoKeMoN", "ini": "Initial", "cry": "Cristalilisation"}, "fontCustom": {"CustomTheme": false, "font": {"Family": "helvantica", "fontSize": 16}}, "TagDict": {}}
+
+[[[<<<EndOfSetting>>>]]]
+
+Tag Manager
+
+Issue bugs:
+Overrideing of the tags [headings and Color]

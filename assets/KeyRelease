@@ -1,0 +1,973 @@
+import tkinter as tk
+from tkinter import filedialog
+from tkinter import messagebox
+from datetime import datetime
+import traceback
+
+class KeyReleaseFunction :
+    def __init__(self, text_widget, title_bar, status_bar, edit_class,menu_class,color_provider,fileInfo,FormatOptn,tagManager,root):
+        self.root = root
+        self.text_widget = text_widget
+        self.title_bar = title_bar
+        self.status_bar = status_bar
+        self.template_dict = color_provider.temp_dict
+        #self.cstm = custom_dict 
+        #self.gloabal_name_list = gloabal_name_list
+        self.saveSpaceCount = 0 # Checkpoint 24
+        self.saveReturnCount = 0
+        self.edit_menu = edit_class
+        self.file_menu_functions = menu_class
+        self.color_provider = color_provider
+        self.fileInfo = fileInfo
+        #self.custom_dict = self.fileInfo.custom_dict
+        self.formatImplier = FormatOptn
+        self.tagManager = tagManager
+        #FEW PARAMETER WITHIN CLASS
+        self.first_word_mark = True
+        self.capitalisation = False
+        self.quote = "#quote"
+        self.end_mark = False
+        self.mark_index = False
+        self.lineGap = 0
+        self.overrideTag = False
+        self.preTagIndicater = False
+        self.expression = False
+        self.permaCapOff = False
+        self.system_key = [
+            "F1",
+            "F2",
+            "F3",
+            "F4",
+            "F5",
+            "F6",
+            "F7",
+            "F8",
+            "F9",
+            "F10",
+            "F11",
+            "Alt_R",
+            "Alt_L",
+            "Control_L",
+            "Control_R"
+        ]
+        self.disAbleNextKey = False
+        self.disableKey = False
+        self.quotationDict = {
+            '"': '"',
+            "{": "}",
+            "<" : ">",
+            "[": "]",
+            "(" : ")"
+        }
+        self.quotation_tupple = (
+            ('"','"'),
+            ("(",')'),
+            ('[',"]"),
+            ("<",">"),
+            ("{","}")
+        )
+        self.name_list = ("aditya","nagothane","yatish","kumar","ray","india","praveen","shivam","singh","dev")
+        self.word_tupple = (
+            (
+                ("sm","ma","qm","am"),
+                ("os","js","ks","ps","ls","is"),
+                ("pf","kf","of"),
+                ("ky","ly","my")
+            ),
+            (
+                ("dont","don't"),
+                ("wasnt","wasn't"),
+                ("didnt","didn't"),
+                ('cannt',"cann't")
+            )
+        )
+    #def update_custom_dict(self, new_custom_dict):
+    #    pass
+        #self.custom_dict = new_custom_dict
+    #def update_global_name(self,new_list):
+    #    self.gloabal_name_list = new_list
+    
+    def systemKeyIdentifier(self,event):
+        if self.disableKey:
+            return True
+        if event.keysym in self.system_key:
+            self.disAbleNextKey = True
+            return True
+        else:
+            self.disableKey = False
+        if self.disAbleNextKey:
+            self.disAbleNextKey = False
+            return True
+        pass
+
+            
+    def get_last_word(self, mode=1):
+        global_line_cap = self.fileInfo.custom_dict["global_custom_line"]
+        cursor_index = self.text_widget.index("insert")
+        line, column = map(int, cursor_index.split('.'))
+        line_start_index = f"{line}.{column} linestart"
+        bulletAdder = False
+        BulletInList = ">-"
+        
+        try:
+            text = self.text_widget.get(line_start_index, "insert")
+            if len(text) > 2 and text[-2] == " ":
+                return False  # Removing double spac
+            if len(text) > 3 and text[-2] == "─":
+                self.word_adder("─")
+                return False
+            text = text.strip()   
+            words = text.split()
+            if words:
+                last_word = words[-1]
+                start_index = f"{line}.{column - len(last_word) - 1}"  # Start index
+                tag = self.text_widget.tag_names(start_index)
+                matchFound = False
+                for i in tag:
+                    if i in self.tagManager.specialTagList:
+                        matchFound = True
+                if matchFound and not self.overrideTag :
+                    return
+                if last_word.lower() == words[0].lower() and mode == 1:
+                    #checking for the bulletList paraneter
+                    if text[0] in BulletInList :
+                        bulletAdder = text[0]
+                        self.capitalisation = True
+                        self.title_bar.config(text=str(self.capitalisation))
+                    self.first_word_mark = True
+                    if self.fileInfo.custom_dict["sub line capitalisation"]:
+                        self.capitalisation = True
+                if mode == "last_word":
+                    if last_word.lower() == words[0].lower():
+                        self.first_word_mark = True                	
+                #First word capitalisation
+                if start_index.split(".")[-1] == "0" and mode == 1:
+                    if global_line_cap and last_word != last_word.upper():
+                        self.capitalisation = True
+                if self.tagManager.delIndexTag:
+                    start_index = f"{start_index} - 1c"
+                    #self.pprint("Implementing delIndex")
+                    #self.delIndexTag = False
+                
+                end_index = f"{line}.{column}"
+                self.text_widget.delete(start_index, end_index)
+                	
+                return last_word
+                
+        except Exception as e:
+            self.title_bar.config(text=str(e))
+            #traceback.print_exc()
+            messagebox.showinfo(title = "Error !!!",message = traceback.format_exc())
+            #self.infobox.showinfoDetails(title = "Error !!!",message = f"{e}\nFunction name : get_last_word \n class KeyReleaseFunction")
+            #print("Error:", e)
+
+    
+    def last_word_prev_line(self, mode=False):
+        tab_length = 2
+        cursor_index = self.text_widget.index("insert")
+        line, column = map(int, cursor_index.split('.'))
+        line_start_index = f"{line-1}.{column} linestart"
+        end_index = f'{line - 1}.end'
+        line_editor = True
+        #withInFunctionParameter
+        bulletAdder = False
+        BulletInList = ">-│→├"
+        
+        try:
+            text = self.text_widget.get(line_start_index, end_index)
+            #messagebox.showinfo(1,len(text))
+            if len(text) <= 1:
+                return False  # Returning the line with less text
+                
+            
+            words = text.split()
+            if words == []:
+                #returning when only space is entered but before returning we are inserting space
+                self.text_widget.insert(cursor_index, " " * len(text) )
+                return False
+            count = 0	
+            while text[count] == " " :
+                count += 1
+                #text_temp = text_temp[1:]
+            if len(text) > (count + 1) and text[count] in BulletInList :
+                if text[count+1] == " ":
+                    bulletAdder = text[count]
+            if text[-1] == " ":
+                line_editor = False
+                bulletAdder = False
+            
+            if words:
+                last_word = words[-1]
+                
+                #self.pprint(last_word)
+                color = False
+                if not line_editor:
+                    pass
+                elif last_word[-1] != '"'  :
+                    tag = self.text_widget.tag_names(f"{end_index} - {len(last_word)}c")
+                    matchFound = False
+                    self.text_widget.delete(f"{end_index} - {len(last_word)}c",end_index)
+                    if len(last_word) > 2:
+                        last_word = self.spell_checker(last_word)
+                    self.text_widget.insert(end_index,last_word)
+                    for i in tag:
+                        if i in self.tagManager.specialTagList:
+                            matchFound = True
+                    if matchFound:
+                        for i in tag:
+                            self.tagExtender(tag,f"{end_index} - {len(last_word)}c",end_index)	
+                    elif words[0] == last_word and len(words) == 1:
+                        color = self.color_provider.highlighter_dynamic(last_word,True)
+                    else:
+                        color = self.color_provider.highlighter_dynamic(last_word,False)
+                    if color:
+                        tag = f"<{color[0]}>"
+                        self.text_widget.tag_add(tag,f"{end_index} - {len(last_word)}c",end_index)
+                        self.text_widget.tag_configure(tag, foreground=color[1])
+                        if color[2].lower() != "none":
+                            self.text_widget.tag_configure(tag, background=color[2])
+                    self.text_widget.mark_set("insert",cursor_index)
+                if last_word in "{[":
+                    #For code
+                    if count == 0:
+                        count = 4
+                    else:
+                        count += 2
+                if last_word[-1] in ";:":
+                    self.text_widget.insert(cursor_index, " " * (tab_length + count))
+                else:
+                    if bulletAdder:
+                        self.text_widget.insert(cursor_index, bulletAdder + " " )
+                        self.capitalisation = True
+                        #setting it True for capitalising next input word
+                    if count > 0:
+                        self.text_widget.insert(cursor_index, " " * count)
+                        
+                return last_word
+        except Exception as e:
+            messagebox.showinfo(title = "Error !!!",message = traceback.format_exc())
+            self.title_bar.config(text=str(e))
+            #print("Error:", e)
+    #            raise E
+    def pprint(self,text):
+        messagebox.showinfo("message",text)
+
+            
+
+    def on_key_release(self, event, key_word=[]):
+        ##        rtrn = self.systemKeyIdentifier(event)
+        ##        if rtrn:
+        ##            print("paused")
+        ##            return
+        if (event.state & 0x4) or (event.state & 0x20000):
+            print("control is held")
+            print(event.state)
+            return
+        cursor_index = event.widget.index("insert")
+        line, column = map(int, cursor_index.split('.'))
+        a = self.title_bar.cget("text")
+        self.HelperWord(event)
+        
+        tag = self.text_widget.tag_names(tk.INSERT)
+        #self.title_bar.config(text = f"{tag} , 201")
+        tagAbesent = True
+        for i in tag:
+            if i in self.tagManager.specialTagList:
+                self.overrideTag = True
+                tagAbesent = False
+        if tagAbesent:
+            self.overrideTag = False
+        	
+        #Updating the title_bar
+        if tag:
+            self.title_bar.config(text=f"{self.fileInfo.fileName}\t{tag}",fg = self.fileInfo.title_bar_color[1])
+        elif a != self.fileInfo.fileName:
+            self.title_bar.config(text=self.fileInfo.fileName, fg= self.fileInfo.title_bar_color[1])
+        
+        if self.fileInfo.custom_dict["global_trial_Autosave"]:
+            if self.saveReturnCount > 3 or self.saveSpaceCount >20:
+                self.file_menu_functions.save_file(mode = "AutoSave")
+                print("AutoSave")
+                self.saveReturnCount = 0
+                self.saveSpaceCount = 0
+        ##            if line % 3 == 0 or column > 80:
+        ##                self.file_menu_functions.save_file(mode = "AutoSave")
+            if tag:
+                text = self.title_bar.cget("text")
+                self.title_bar.config(text=f"{text}\t{tag}")
+           
+        
+                
+        #Real keyReleases start here
+        print(event.keysym)
+        if event.keysym == "space":
+            self.saveSpaceCount += 1
+            #print("self.saveSpaceCount",self.saveSpaceCount)
+            word = self.get_last_word()
+            if not word:
+                return
+        elif event.keysym == "Return":
+            word = self.last_word_prev_line()
+            self.saveReturnCount += 1
+            #print("self.saveReturnCount",self.saveReturnCount)
+            #addwed here for case of tab space between word
+            self.mark_index = event.widget.index(tk.INSERT)
+            return
+        elif event.char == ".":
+            #messagebox.showinfo(1,"......")
+            self.mark_index = event.widget.index(tk.INSERT)
+            return
+        elif event.keysym == "BackSpace":
+            self.onFocus(event)
+            #start = event.widget.index(tk.Insert)
+            return
+        else:
+            return
+        
+        #if self.tagManager.curTagEnd and self.text_widget.compare(cursor_index, '>', self.tagManager.curTagEnd) and self.tagManager.TagSpecial:
+        #	self.pprint("Turning off")
+        #	self.tagManager.TagSpecial = False
+        
+        if len(word) > 2 and word[-2] == "+":
+            word = self.short_cut_slayer(word)
+            if not word:
+                return
+        #self.title_bar.config(text = word)
+        if word.lower() == "%math":
+            self.expression = not self.expression
+            if self.expression:
+                messagebox.showinfo("Info","expression activated")
+            else:
+                messagebox.showinfo("Info","expression de - activated")
+            return
+        if word == "%cap":
+            self.permaCapOff = not self.permaCapOff
+            if self.permaCapOff:
+                messagebox.showinfo("Info","Permanent de-capitalistion activated")
+            else:
+                messagebox.showinfo("Info","Permanent de-capitalistion de - activated")
+            return
+        if word == "%boxT":
+            word = "┌\n├\n└"
+            #Make it to direct jump to end
+        if word == "%box":
+            word = "┌────────────┐\n│\n└────────────┘"
+            self.word_adder(word)
+            return
+            #Make it to direct jump to end
+        if len(word) > 0 and len(word) <= 2 and word[0] == "%":
+            self.tagManager.tagInitiation(cursor_index,word)
+            return
+        #updating the function for code purposes case of my_text.insert
+        wordEdited = False
+        if len(word) > 8 and self.permaCapOff:
+            wordEdited = False
+            wordss = word.split(".")[-1]
+        if len(word) > 2 and word[-2] == "*":
+            word = self.shortcutHelpList(word)
+        if len(word) > 2 and word[-2] == "-":
+            word = self.wordRemovalFromDict(word)
+        #Format
+        if len(word) > 1 and word[-1] == "f" and word[-2] == "+":
+            #self.fileInfo.temp_dict["key_word_2"] = list(self.formatImplier.formatTab.keys())
+            self.formatImplier.formatImplierIndicator()
+            self.mark_index = event.widget.index(tk.INSERT)
+            return
+        if self.formatImplier.FormatIndicator == True and word in ("eNd","sKip"):
+            self.formatImplier.formatCore(word)
+            #self.capitalisation = True #setting it True for capitalising next input word
+            return
+        if word == '"""':
+            self.quote_indicater(word)#last_word)
+            last_word = False
+        else:
+            last_word = self.get_last_word(mode="last_word")        
+        if last_word: 
+            if last_word[-1] == ".":
+                self.word_adder(last_word)
+                if word == '.':
+                    return
+                if word != word.upper():
+                    self.capitalisation = True 
+                    #word = word.capitalize()
+            elif word in ".,*:;?!%":
+                last_word += word
+                self.word_adder(last_word)
+                return
+            else:
+                self.word_adder(last_word)
+        
+        word = self.grammer_checker(word)
+        BulletInList = ">-→│├"
+        if "_Code" in tag:
+            pass
+        elif self.permaCapOff:
+            pass
+        elif word not in BulletInList and self.capitalisation and not self.tagManager.codeMode :
+            self.capitalisation = False
+            #disabling for later use otherwise once activated each word will be capiatlised
+            cap = True
+            word_temp = word.strip(".:;!")
+            for i in word_temp :
+                if i.upper() == i and i != "'":
+                    cap = False
+            if cap:
+                word = word.capitalize()
+        #code changer
+        self.modeCode = False
+        if len(word) > 6 and self.modeCode:
+            wordList = word.split(".")
+            for i in range(0,len(wordList)):
+                if i == len(wordList) - 1:
+                    self.word_adder(wordList[-1])
+                    return
+                self.word_adder(wordList[i]+".",space = False)
+            return
+            #hhh
+        #        			
+        #	for i in wordList :
+        #		if i == wordList[-1]:
+        #			self.word_adder(i)
+        #			return
+        #		self.word_adder(i+".",space = False)
+        #	return
+        self.word_adder(word)
+        
+    def quote_indicater(self,word):
+        if word == '"""':
+            if self.quote == "#quote":
+                self.quote = 'quote'
+                messagebox.showinfo(1,"quote activated")
+            else:
+                self.quote = "#quote"
+                messagebox.showinfo(1,"quote de-activated")
+
+    def word_adder(self, word,space = True):
+        cursor_index = self.text_widget.index("insert")
+        if space:
+            self.text_widget.insert(cursor_index, word + " ")
+        else:
+            self.text_widget.insert(cursor_index, word)
+        self.mark_index = self.text_widget.index("insert")
+        #making wors not to take highlight .?!)><.
+        #word_temp = word.rstrip('({[<".,!?;:">]})')
+        end = f"{cursor_index}+{len(word)}c"
+        #if tagExtend :
+        #	self.pprint(tagExtend)
+        #	#end = f'{end} + 1c'
+        #	self.tagExtender(tagExtend[0],cursor_index,end)
+        #	return
+        if self.tagManager.TagSpecial:
+            if self.tagManager.delIndexTag:
+                #removing Temp Tag with actual one
+                self.text_widget.tag_remove("<__Temp__>", "1.0", tk.END)
+                line, column = map(int, cursor_index.split('.'))
+                cursor_index = self.text_widget.index(f"{line}.0")
+                end = f'{line}.end'
+                self.tagManager.delIndexTag = False
+            #else:
+                #cursor_index = f"{cursor_index}-{1}c"
+            elif  self.first_word_mark:
+                end = f'{end} + 1c'
+                #cursor_index = f"{cursor_index}-{1}c"
+            #self.pprint("Tag in word addee")
+            self.tagManager.specialTagAdder(cursor_index,end)
+            return
+        if self.overrideTag:
+            #self.pprint("returning due to override tag")
+            return
+        if self.quote == "quote":
+            color = self.color_provider.highlighter_dynamic(word,self.quote)
+        else:
+            color = self.color_provider.highlighter_dynamic(word,self.first_word_mark)
+        #self.pprint(color)
+        self.first_word_mark = False
+        if color:
+            if color[1] != 'none':
+                if self.fileInfo.custom_dict["Ignore (){}<> coloring"]:
+                    if len(word) > 5 and word[0] == "(" and word[1].isdigit() and word[4].isdigit():#date
+                        pass
+                    else: 
+                        if word[0] in "()[]<>{}":
+                            cursor_index = f"{cursor_index}+{1}c"                		 	
+                        if word[-1] in self.quotationDict.values():
+                            if word[0] in self.quotationDict.keys():
+                                if word[-1] == self.quotationDict[word[0]]:
+                                    end = f"{end}-{1}c"
+                        elif word[-1] in ".!:!?," and word[-2] in self.quotationDict.values(): #(word). for such
+                            end = f"{end}-{2}c"
+                tag = f"<{color[0]}>"
+                self.text_widget.tag_add(tag, cursor_index, end)
+                self.text_widget.tag_configure(tag, foreground=color[1])
+                if color[2].lower() != 'none':
+                    self.text_widget.tag_configure(tag, background=color[2])
+                	
+    def tagExtender(self,tag,start,end):
+        self.text_widget.tag_add(tag, start, end)       	
+    def specialTagAdder(self,start,end):
+        tag = self.TagSpecial[0]
+        if self.delIndexTag:
+            tag = "<__Temp__>"
+            self.pprint(f"applying tag {tag}")
+        if self.TagSpecial:
+            self.text_widget.tag_add(tag, start, end)
+            self.text_widget.tag_configure(tag, foreground=self.TagSpecial[1],font = ("TimesNewRoman",5))
+            if self.TagSpecial[2].lower() != 'none':
+                self.text_widget.tag_configure(tag, background= self.TagSpecial[2])
+        pass
+        
+        #if word in self.template_dict["key_word_1"]:
+        #    self.text_widget.tag_add("<key_word_1>", cursor_index, end)
+        #    if self.template_dict["Keyword 1"][2] != "none":
+        #        self.text_widget.tag_configure("<key_word_1_bg>", foreground=self.template_dict["Keyword 1"][1], background=self.template_dict["Keyword 1"][2])
+        #    else:
+        #        self.text_widget.tag_configure("<key_word_1>", foreground=self.template_dict["Keyword 1"][1])
+        #
+        #if word in self.template_dict["key_word_2"]:
+        #    self.text_widget.tag_add("<key_word_2>", cursor_index, end)
+        #    if self.template_dict["Keyword 2"][2] != "none":
+        #        self.text_widget.tag_configure("<key_word_2_bg>", foreground=self.template_dict["Keyword 2"][1], background=self.template_dict["Keyword 2"][2])
+        #    else:
+        #        self.text_widget.tag_configure("<key_word_2>", foreground=self.template_dict["Keyword 2"][1])
+
+    # Placeholder methods for `save_file`, `short_cut_slayer`, `grammer_checker`, and `color_identifier`
+    def shortcutHelpList(self,word):
+        if word[-1] == "*":
+            if word[:-2].lower() not in self.fileInfo.helpList:
+                if word[:-2].lower() == word[:-2] or word[:-2] == word[:-2].capitalize():
+                    if  len(word) > 8: #and self.permaCapOff:
+                        #word = word[:-2].lower()
+                        word_temp = word.split(".")[-1]
+                        self.fileInfo.helpList.append(word_temp[:-2].lower())
+                        return word[:-2]
+                    self.fileInfo.helpList.append(word[:-2].lower())
+                    #messagebox.showinfo(1,word)
+                else:
+                    self.fileInfo.helpList.append(word[:-2])
+                    #checkExact same word is applied to shortcut for example ArtiCuno if directly added in lower case then everytime in suggestion articuno will come which is not needed
+            return word[:-2]
+        return word
+    def ListRemovalErrorChecker(self,word,List):
+        try:
+            List.remove(word)
+        except ValueError:
+            messagebox.showinfo("Error",f"{word} do not exist in\n{List}")
+            return word
+    		
+    def wordRemovalFromDict(self,word):
+        #activate when word[-2] == "-"
+        if word[-1] == "-":
+            word = word[:-2].lower()
+            List = self.fileInfo.temp_dict["key_word_1"]
+            self.ListRemovalErrorChecker(word,List)
+        elif word[-1] == "1":
+            word = word[:-2]
+            List = self.fileInfo.temp_dict["key_word_2"]
+            self.ListRemovalErrorChecker(word,List)
+        elif word[-1] == "*":
+            if word[:-2].lower() == word[:-2] or word[:-2] == word[:-2].capitalize():
+                word = word[:-2].lower()
+            else:
+                word = word[:-2]
+            List = self.fileInfo.helpList
+            self.ListRemovalErrorChecker(word,List)
+        return word
+    	
+    
+    def short_cut_slayer(self, word):
+        if word[-3] == "+":
+            if word[-1] == "s":
+                self.file_menu_functions.doNotAskAutosave = False
+                self.file_menu_functions.save_file()
+                return
+            if word[-1] == "o":
+                self.file_menu_functions.open_file()
+                return
+            if word[-1] == "n":
+                self.file_menu_functions.new_file()
+                return
+            if word[-1] == "p":
+                self.edit_menu.paste_text()
+                return
+            if word[-1] == "h":
+                self.file_menu_functions.open_file(mode = "recent")
+                return
+            
+            return word
+        elif word[-3] == "-":
+            word[-1] == "s"
+            self.file_menu_functions.save_as_file()
+        elif len(word) > 5 :
+            if word[-1] == "+":
+                self.fileInfo.temp_dict["key_word_1"].append(word[:-2].lower())
+                #self.color_provider.update_temp_dict(self.fileInfo.temp_dict)
+                #self.manager.update_temp_dict(self.template_dict,mode = "dumper")
+                return word[:-2]
+            elif word[-1] == "1":
+                self.fileInfo.temp_dict["key_word_2"].append(word[:-2])
+                #self.color_provider.update_temp_dict(self.fileInfo.temp_dict)
+                #self.manager.update_temp_dict(self.template_dict,mode = "dumper")
+                return word[:-2]
+            return word
+            #if word[-1] == "1":
+            #		self.template_dict["kejjdjdj"].append(word[:-2])
+            #		jdjdjjdjdjrm
+        else:
+            return word
+    def mathematicalExpression(self,word):
+        numberDict = {"1" : "¹", "2" : "²","3":"³","4":"⁴","5":"⁵"}
+        subscript_numbers = {
+            '0': '₀',
+            '1': '₁',
+            '2': '₂',
+            '3': '₃',
+            '4': '₄',
+            '5': '₅',
+            '6': '₆',
+            '7': '₇',
+            '8': '₈',
+            '9': '₉'
+        }
+        replace_word = {
+            "by" : "/",
+            "pie" : "π",
+            'alpha': 'α','beta': 'β','lambda': 'λ','rho': 'ρ','omega': 'ω' ,'gamma': 'γ','sigma': 'σ','theta': 'θ','mu': 'μ','phi': 'Φ','ohm': 'Ω'}
+        #greek_letters = {
+        #    'alpha': 'α',      # U+03B1
+        #    'beta': 'β',       # U+03B2
+        #    'gamma': 'γ',      # U+03B3
+        #    'delta': 'δ',      # U+03B4
+        #    'epsilon': 'ε',    # U+03B5
+        #    'zeta': 'ζ',       # U+03B6
+        #    'eta': 'η',        # U+03B7
+        #    'theta': 'θ',      # U+03B8
+        #    'iota': 'ι',       # U+03B9
+        #    'kappa': 'κ',      # U+03BA
+        #    'lambda': 'λ',     # U+03BB
+        #    'mu': 'μ',         # U+03BC
+        #    'nu': 'ν',         # U+03BD
+        #    'xi': 'ξ',         # U+03BE
+        #    'omicron': 'ο',    # U+03BF
+        #    'pi': 'π',         # U+03C0
+        #    'rho': 'ρ',        # U+03C1
+        #    'sigma': 'σ',      # U+03C3
+        #    'tau': 'τ',        # U+03C4
+        #    'upsilon': 'υ',    # U+03C5
+        #    'phi': 'φ',        # U+03C6
+        #    'chi': 'χ',        # U+03C7
+        #    'psi': 'ψ',        # U+03C8
+        #    'omega': 'ω'       # U+03C9
+        #}
+        #uppercase_greek_letters = {
+        #    'Alpha': 'Α',      # U+0391
+        #    'Beta': 'Β',       # U+0392
+        #    'Gamma': 'Γ',      # U+0393
+        #    'Delta': 'Δ',      # U+0394
+        #    'Epsilon': 'Ε',    # U+0395
+        #    'Zeta': 'Ζ',       # U+0396
+        #    'Eta': 'Η',        # U+0397
+        #    'Theta': 'Θ',      # U+0398
+        #    'Iota': 'Ι',       # U+0399
+        #    'Kappa': 'Κ',      # U+039A
+        #    'Lambda': 'Λ',     # U+039B
+        #    'Mu': 'Μ',         # U+039C
+        #    'Nu': 'Ν',         # U+039D
+        #    'Xi': 'Ξ',         # U+039E
+        #    'Omicron': 'Ο',    # U+039F
+        #    'Pi': 'Π',         # U+03A0
+        #    'Rho': 'Ρ',        # U+03A1
+        #    'Sigma': 'Σ',      # U+03A3
+        #    'Tau': 'Τ',        # U+03A4
+        #    'Upsilon': 'Υ',    # U+03A5
+        #    'Phi': 'Φ',        # U+03A6
+        #    'Chi': 'Χ',        # U+03A7
+        #    'Psi': 'Ψ',        # U+03A8
+        #    'Omega': 'Ω'       # U+03A9
+        #}
+        if self.expression :
+            if "del" in word.lower():
+                word = word.replace("del","∆")
+                index = word.find("∆")
+                ahead = word[index + 1:]
+                if ahead:
+                    if len(ahead) == 1:
+                        word = word.replace(ahead ,ahead.upper())
+                    elif len(ahead) == 2:
+                        cap = True
+                        for i in ahead:
+                            if i == i.upper():
+                                cap = False
+                        if cap:
+                            word = word.replace(ahead ,f"({ahead.upper()})")
+            for i in replace_word :
+                if i in word.lower():
+                    word = word.replace(i,replace_word[i])    		
+            
+            for i in  subscript_numbers.keys():
+                index = word.find(i)
+                replace = False
+                if index > 0 and word[index - 1].isalpha():
+                    replace = True
+                if replace:
+                    word = word.replace(i,subscript_numbers[i])
+        return word        
+    
+    def grammer_checker(self, word):
+        if len(word) > 2:
+            word_temp = self.mathematicalExpression(word)
+            if word != word_temp:
+                self.capitalisation = False
+                return word_temp
+        if word == "i":
+            self.capitalisation = True
+            return word
+        if len(word) < 2:
+            return word
+        if word[-2] == '*' : #and word[-1] in "ulc":
+            word = self.word_short(word)
+            return word
+        elif len(word) >2 and word[-1] == ")" and word[-2] == "+" :
+            word = self.line_date(word)
+            return word
+        elif len(word) > 1 and self.fileInfo.custom_dict["Grammer assistance"] == True :
+            #messagebox.showinfo(1,"grammer")
+            word = self.spell_checker(word)
+            return word
+        else:
+            return word
+    def word_short(self,word):
+        if word[-1] == "u":
+            self.capitalisation = False
+            word = word[:-2].upper()
+        elif word[-1] == "c":
+            self.capitalisation = False
+            word = word[:-2].capitalize()
+        elif word[-1] == "l":
+            self.capitalisation = False
+            word = word[:-2].lower()
+        return word
+    	   
+    	   
+    	   
+    def line_date(self,words):
+        #title_bar.config(text = word)
+        word = words[:-2]
+        if word.lower() == "line":
+            word = "\n" +"#" + '-'*25
+            return word
+        elif word.lower() == 'date':
+            word = datetime.now().strftime("%d-%m-%Y")
+            word = f"({word})"
+            return word
+        elif word.lower() == "time":
+            word = f'<{datetime.now().strftime("%I:%M_%p")}>'
+            return word
+        elif word.lower() == "dt":
+            word = f'({datetime.now().strftime("%d-%m-%Y")})_'+ f'<{datetime.now().strftime("%I:%M_%p")}>'
+            return word
+        return words
+    
+    def spell_checker(self,word):
+        initial = ""
+        final = ""
+        if len(word) > 5 and word[0] == "(" and word[3] == "-":
+            return word#Removing date
+        if len(word) > 2 and word[1] == ".":
+            if word[0].islower() or word[0].isdigit():
+                initial = word[0] + word[1]
+                word = word[2:]
+        #word = list(word)
+        if word[0] in ("{","<","(",'"',"*","'","#","@","!","["):
+            initial += word[0]
+            word = word[1:]
+        if word[-1] in (",","'","*",":",'"',";",".","!","?",">","}","]",")"):
+            final += word[-1]
+            word = word[:-1]
+        if word in self.name_list:
+            word = word.capitalize()
+        elif len(word) ==2:
+            two_word_checker = self.word_tupple[0]
+            for tupple in two_word_checker:
+                if word in tupple:
+                    word = tupple[-1]
+        elif len(word) == 4 or len(word) == 5:
+            _4_5_word_checker = self.word_tupple[1]
+            for tupple in _4_5_word_checker:
+                if word.lower() in tupple:
+                    word = tupple[-1]
+        #messagebox.showinfo(1,"spell 262+"+str(word[0]) + str(word[3])+ word)
+        if initial:
+            word = initial + word
+        if final:
+            word += final
+        #title_bar.config(text =  " " + final)
+        return word
+    	
+    #def __init__(self):
+    #    self.tagCounter = 0
+    #    self.custom_dict = custom_dict
+    #    self.helpList = List
+    #    self.end_mark = False
+    #    self.mark_index = "1.0"
+    #    self.shortCutDict = shortCutDict
+    #    self.quotation_tupple = (
+    #        ('"','"'),
+    #        ("(",')'),
+    #        ('[',"]"),
+    #        ("<",">"),
+    #        ("{","}")
+    #)
+
+    def suggetionOptionalAppender(self, widget, current_index, text):
+        i = self.matchFound[0]
+        end_actual = f"{current_index}+{len(i[len(text):])}c"
+        if len(self.matchFound) != 1:
+            i += f"[{len(self.matchFound)}]"
+        end = f"{current_index}+{len(i[len(text):])}c"
+        widget.insert(current_index, i[len(text):])
+        widget.tag_add("<Suggestion>", current_index, end)
+        widget.tag_configure("<Suggestion>", foreground="grey")
+        widget.mark_set(tk.INSERT, current_index)
+        self.end_mark = [end_actual, end]
+
+    def autoAppender(self, widget, current_index, text):
+        i = self.matchFound[0]
+        widget.delete(f"{current_index} - {len(text)}c", current_index)
+        self.word_adder(i)
+        #widget.insert(current_index, i)
+
+    def suggestionOptionalCleaner(self, event):
+        if self.end_mark:
+            #if self.end_mark[1]:
+            #    # Removing the text of [x]     
+            event.widget.delete(f"{self.end_mark[0]}+{1}c", f"{self.end_mark[1]}+{1}c")
+            current_index = event.widget.index(tk.INSERT)
+            event.widget.delete(f"{current_index}-{1}c", current_index)
+            line_end_index = self.text_widget.index(f"{self.end_mark[0]} lineend")
+            #self.end_mark[0] = self.text_widget.index(self.end_mark[0])
+            self.text_widget.mark_set(tk.INSERT, self.end_mark[0])
+            #if not self.permaCapOff:
+            #	
+            event.widget.insert(tk.INSERT, " ")
+            event.widget.tag_delete("<Suggestion>")
+            #self.pprint("not inserting")
+            # above part deletes the text entered if the user has offered to choose it
+
+    def logicApplier(self, event):
+        length = event.widget.count(self.mark_index, tk.INSERT)
+        self.end_mark = False
+        self.matchFound = []
+        if not length:
+            return
+        if length[0] > 2:
+            current_index = event.widget.index(tk.INSERT)
+            text = event.widget.get(self.mark_index, tk.INSERT)
+            if self.fileInfo.custom_dict["PersonalShortcut"] and event.keysym != "BackSpace":
+                print("personal shortcut")
+                if text in self.fileInfo.shortcutDict.keys():
+                    self.matchFound.append(self.fileInfo.shortcutDict[text])
+                    self.autoAppender(event.widget, current_index, text)
+                    return
+            for word in self.fileInfo.temp_dict["key_word_2"]:
+                if word.startswith(text):
+                    self.matchFound.append(word)
+            if self.matchFound:
+                self.suggetionOptionalAppender(event.widget, current_index, text)
+                return
+            for word in self.fileInfo.helpList:
+                if word.lower().startswith(text.lower()):
+                    self.matchFound.append(word)
+            if len(self.matchFound) != 0:
+                if self.fileInfo.custom_dict["AutoComplete"]:
+                    if len(self.matchFound) == 1:
+                        self.autoAppender(event.widget, current_index, text)
+                    else:
+                        self.suggetionOptionalAppender(event.widget, current_index, text)
+                    return
+                elif self.fileInfo.custom_dict["WordSuggestion"]:
+                    self.suggetionOptionalAppender(event.widget, current_index, text)
+                    return
+
+    def HelperWord(self, event):
+        if event.keysym == "space":
+            self.suggestionOptionalCleaner(event)
+            self.mark_index = event.widget.index(tk.INSERT)
+        #For Return keyRelease is handling
+        else:
+            #NewInBeta
+            p = self.pprint
+            range = self.text_widget.tag_ranges("<Suggestion>")
+            if range:
+                self.text_widget.delete(range[0],range[1])
+            self.logicApplier(event)
+            return
+            if self.end_mark:
+                # Removing the suggestion that was discarded
+                if self.end_mark[1]:
+                    event.widget.delete(tk.INSERT, f"{self.end_mark[1]}+{1}c")
+            if not self.mark_index:
+                self.mark_index = f"{event.widget.index(tk.INSERT)} - {1}c"
+        self.logicApplier(event)
+        return
+    def onFocus(self,event):
+        self.mark_index = event.widget.index(event.widget.index(tk.INSERT))
+        strt = event.widget.index(event.widget.index(tk.INSERT))
+        count =  0
+        while True:
+            strt_temp = f"{strt}-1c"
+            text = event.widget.get(strt_temp)
+            if text in '.<{(["' or text.isspace():
+                #isspace cover all kind of space including "" " ' "\t","\n","r" etc.
+                self.mark_index = strt
+                break
+            strt = strt_temp
+            #Returing prevent from exess looping all 6 loopings
+            if count > 5:
+                return
+            count += 1
+
+    def quotation_completer(self, event):
+        ##        if event.keysym in self.system_key:
+        ##            self.disableKey = True
+        ##            print("key is disabled")
+        ##            return
+        current_index = event.widget.index(tk.INSERT)
+        #self.infobox.showinfoDetails(title = "225 File menu",message = f"{event.char} {event.keysym}" )
+        enter_char = event.char
+        if not self.fileInfo.custom_dict["AutoBracketComplete"]:
+            return
+            
+        if enter_char in '<{(["':
+            try:
+                opp_char = self.quotationDict[enter_char]
+            except Exception:
+                #The python consider all special char same
+                opp_char = False
+            if opp_char:
+                event.widget.insert(tk.INSERT, opp_char)
+                event.widget.mark_set(tk.INSERT, current_index)
+                self.mark_index = event.widget.index(f"{current_index} + 1c")
+   
+    def FocusIn(self,event):
+        self.text_widget.update_idletasks()
+        self.onFocus(event) #setting suggestion index
+        #self.mark_index = event.widget.index(event.widget.index(tk.INSERT))
+        cursor_index = self.text_widget.index("insert")
+        if self.tagManager.curTagEnd and self.text_widget.compare(cursor_index, '>', self.tagManager.curTagEnd) and self.tagManager.TagSpecial:
+            #self.messageInbox("Info","Turning off Tag")
+            self.tagManager.TagSpecial = False
+        elif self.tagManager.curTagStart and self.text_widget.compare(cursor_index, '<', self.tagManager.curTagStart) and self.tagManager.TagSpecial:
+            self.tagManager.TagSpecial = False
+            self.messageInbox("Info","Turning off Tag")
+        pass
+    def messageInbox(self,title,text):
+        messagebox.showinfo(title,text)
+        pass
+                
+                #self.mark_index = event.widget.index(f"{self.mark_index} + 1c")
+                #print(f"{self.mark_index} + 1c")
+                #raise e
+
+# Example usage:
+# key_release = KeyReleaseFunction(text_widget, title_bar, status_bar, template_dict, custom_dict, gloabal_name_list, default_file)
+# text_widget.bind("<KeyRelease>", key_release.on_key_release)
